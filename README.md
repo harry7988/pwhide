@@ -5,7 +5,7 @@
 > A password proxy CLI for AI coding tools — the AI only ever sees placeholders and redacted output; passwords never enter the conversation context.
 
 [![CI](https://github.com/harry7988/pwhide/actions/workflows/ci.yml/badge.svg)](https://github.com/harry7988/pwhide/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-0.10.0-blue)](https://github.com/harry7988/pwhide/releases)
+[![Release](https://img.shields.io/badge/release-0.11.0-blue)](https://github.com/harry7988/pwhide/releases)
 [![License: MIT](https://github.com/harry7988/pwhide/blob/main/LICENSE)](https://github.com/harry7988/pwhide/blob/main/LICENSE)
 
 You hand AI agents real commands to run — database connections, deploys, cloud CLIs — and the password has to come from somewhere. Pasting it into the chat leaks it into logs, history, and context windows. `pwhide` offers a third path: **credentials are stored in a local encrypted vault; the AI writes commands with placeholders; pwhide decrypts, injects, executes, and redacts the password back out of any output before the AI sees it.**
