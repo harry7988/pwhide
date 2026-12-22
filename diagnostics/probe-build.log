@@ -1,0 +1,19 @@
+  Determining projects to restore...
+  Restored D:\a\pwhide\pwhide\src\PwHide.Core\PwHide.Core.csproj (in 1.88 sec).
+  Restored D:\a\pwhide\pwhide\src\PwHide.Cli\PwHide.Cli.csproj (in 1.88 sec).
+D:\a\pwhide\pwhide\src\PwHide.Core\Hardening.cs(227,19): warning CA1416: This call site is reachable on all platforms. 'File.SetUnixFileMode(string, UnixFileMode)' is unsupported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\pwhide\pwhide\src\PwHide.Core\PwHide.Core.csproj]
+D:\a\pwhide\pwhide\src\PwHide.Core\Hardening.cs(545,28): warning CA1416: This call site is reachable on all platforms. 'File.GetUnixFileMode(string)' is unsupported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\pwhide\pwhide\src\PwHide.Core\PwHide.Core.csproj]
+  PwHide.Core -> D:\a\pwhide\pwhide\src\PwHide.Core\bin\Debug\net10.0\PwHide.Core.dll
+D:\a\pwhide\pwhide\src\PwHide.Cli\WindowsConsoleWriter.cs(69,18): warning CS0114: 'WindowsConsoleWriter.Write(ReadOnlySpan<char>)' hides inherited member 'TextWriter.Write(ReadOnlySpan<char>)'. To make the current member override that implementation, add the override keyword. Otherwise add the new keyword. [D:\a\pwhide\pwhide\src\PwHide.Cli\PwHide.Cli.csproj]
+  PwHide.Cli -> D:\a\pwhide\pwhide\src\PwHide.Cli\bin\Debug\net10.0\pwhide.dll
+
+Build succeeded.
+
+D:\a\pwhide\pwhide\src\PwHide.Core\Hardening.cs(227,19): warning CA1416: This call site is reachable on all platforms. 'File.SetUnixFileMode(string, UnixFileMode)' is unsupported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\pwhide\pwhide\src\PwHide.Core\PwHide.Core.csproj]
+D:\a\pwhide\pwhide\src\PwHide.Core\Hardening.cs(545,28): warning CA1416: This call site is reachable on all platforms. 'File.GetUnixFileMode(string)' is unsupported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\pwhide\pwhide\src\PwHide.Core\PwHide.Core.csproj]
+D:\a\pwhide\pwhide\src\PwHide.Cli\WindowsConsoleWriter.cs(69,18): warning CS0114: 'WindowsConsoleWriter.Write(ReadOnlySpan<char>)' hides inherited member 'TextWriter.Write(ReadOnlySpan<char>)'. To make the current member override that implementation, add the override keyword. Otherwise add the new keyword. [D:\a\pwhide\pwhide\src\PwHide.Cli\PwHide.Cli.csproj]
+    3 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:15.25
+build-exit=0
