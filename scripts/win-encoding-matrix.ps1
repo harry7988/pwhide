@@ -53,8 +53,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "pwhide init failed (exit $LASTEXITCODE)" }
 
     Write-Output "== 1) Git Bash (stdout=pipe, console codepage 936, MSYS environment) =="
-    & $GitBash (Join-Path $PSScriptRoot 'win-encoding-gitbash.sh') $Dll $VaultDir
-    if ($LASTEXITCODE -ne 0) { $failed = $true }
+    # 规范化为 LF 后放到临时文件再执行：不依赖检出时的换行配置（autocrlf=true 会把 .sh 变成 CRLF，bash 无法执行）
+    $shScript = Join-Path $env:TEMP ("pwhide-enc-" + [guid]::NewGuid().ToString('N') + ".sh")
+    [IO.File]::WriteAllText($shScript, ((Get-Content -Raw (Join-Path $PSScriptRoot 'win-encoding-gitbash.sh')) -replace "`r`n", "`n"))
+    try {
+        & $GitBash $shScript $Dll $VaultDir
+        if ($LASTEXITCODE -ne 0) { $failed = $true }
+    }
+    finally { Remove-Item -Force $shScript -ErrorAction SilentlyContinue }
 
     Write-Output "== 2) PowerShell native pipeline (fresh process, console codepage 936) =="
     & pwsh -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Child -Dll $Dll -VaultDir $VaultDir

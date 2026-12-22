@@ -1,0 +1,3 @@
+# Shell scripts must keep LF: a Windows checkout with core.autocrlf=true breaks the shebang
+# (bash: "$'\r'": command not found). Also protects skills/pwhide/install.sh for Git Bash users.
+*.sh text eol=lf

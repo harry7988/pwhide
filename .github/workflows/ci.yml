@@ -50,7 +50,8 @@ jobs:
           cp encoding-matrix.log "diagnostics/encoding-${{ matrix.os }}.log" || true
           git add diagnostics
           git commit -m "diag: ${{ matrix.os }}" || true
-          git push origin HEAD:ci-diag/${{ matrix.os }} || true
+          # --force：诊断分支与主线历史不同，普通推送会因非 fast-forward 被拒（此前静默失败，日志从未上传）
+          git push --force origin HEAD:ci-diag/${{ matrix.os }} || true
 
   aot:
     name: AOT smoke (${{ matrix.rid }})
