@@ -45,6 +45,10 @@ jobs:
           name: test-log-${{ matrix.os }}
           path: test.log
           if-no-files-found: ignore
+      - name: Site SVG generator in sync (docs pages match scripts/site-svg.py)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: python3 scripts/site-svg.py --check
       - name: Publish failure diagnostics
         if: failure()
         shell: bash
