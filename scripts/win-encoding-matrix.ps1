@@ -51,6 +51,9 @@ $failed = $false
 try {
     & dotnet $Dll --home $VaultDir init --no-harden | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "pwhide init failed (exit $LASTEXITCODE)" }
+    # 录入一条条目：断言目标是 list 表头里的 "名称"（UTF-8 = e5 90 8d e7 a7 b0，GBK = c3 fb b3 c6）
+    'ci-secret-9' | & dotnet $Dll --home $VaultDir set db -u root --password-stdin | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "pwhide set failed (exit $LASTEXITCODE)" }
 
     Write-Output "== 1) Git Bash (stdout=pipe, console codepage 936, MSYS environment) =="
     # 规范化为 LF 后放到临时文件再执行：不依赖检出时的换行配置（autocrlf=true 会把 .sh 变成 CRLF，bash 无法执行）

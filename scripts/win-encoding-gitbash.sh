@@ -16,7 +16,8 @@ case "$b" in
 esac
 
 # 2) doctor 报告判定信号
-line=$(dotnet "$dll" --home "$H" doctor | grep -a -o 'MSYS/Git Bash environment detected: MSYSTEM=[^)]*')
+# 文案随 PWHIDE_LANG 变化，只匹配两种语言共有的 ASCII 片段
+line=$(dotnet "$dll" --home "$H" doctor | grep -a -o 'Git Bash[^)]*MSYSTEM=[A-Za-z0-9]*')
 if [ -n "$line" ]; then echo "PASS doctor: $line"; else echo "FAIL doctor: MSYS detection line missing"; fail=1; fi
 
 # 3) 显式覆盖永远优先于环境识别
