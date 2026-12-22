@@ -730,8 +730,8 @@ When a command needs a password:
 1. Never ask the user for a real password - use a {{placeholder}}.
 2. Unsure which credentials exist? Query `pwhide list --json` first (visible: type, username,
    tenant, field names, plain-field values; never visible: passwords and encrypted field values).
-3. Execute via `pwhide exec -- <command>`; pwhide fills and returns the redacted result.
-4. On "unknown entry" (exit code 4), ask the user to run `pwhide set <name>` themselves.
+3. Execute via `pwhide exec -- &lt;command&gt;`; pwhide fills and returns the redacted result.
+4. On "unknown entry" (exit code 4), ask the user to run `pwhide set &lt;name&gt;` themselves.
 5. Do not build commands that echo placeholders (they are rejected), and do not try to infer secrets.
 6. Do not use --verify (the human verification channel): it is only open to a real
    interactive terminal and refuses AI calls by design - have the user run it themselves.
