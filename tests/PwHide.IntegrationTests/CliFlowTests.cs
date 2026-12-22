@@ -158,6 +158,45 @@ public class CliFlowTests
         F.Run("delete", "renamed");
     }
 
+    [Fact]
+    public void Rename_PrintsPlaceholderHintExactlyOnce()
+    {
+        Environment.SetEnvironmentVariable("PWHIDE_PASSPHRASE", "init-pass-123");
+        try
+        {
+            F.RunWithInput("rn-pw-12", "set", "ren-once", "--password-stdin");
+            var (exit, stdout, _) = F.Run("rename", "ren-once", "ren-once-2");
+            Assert.Equal(0, exit);
+            Assert.Equal(1, stdout.Split("占位符现为").Length - 1);   // 曾重复打印两行
+            F.Run("delete", "ren-once-2");
+        }
+        finally { Environment.SetEnvironmentVariable("PWHIDE_PASSPHRASE", null); }
+    }
+
+    [Fact]
+    public void Rename_OntoExistingName_Rejected_BothEntriesIntact()
+    {
+        if (!Unix) return;
+        Environment.SetEnvironmentVariable("PWHIDE_PASSPHRASE", "init-pass-123");
+        try
+        {
+            // 旧行为：静默产生两个同名条目（Find 只命中第一个，另一个成为幽灵）；现：拒绝
+            var (exit, _, stderr) = F.Run("rename", "db", "ssh-box");
+            Assert.Equal(ExitCodes.Vault, exit);
+            Assert.Contains("条目已存在", stderr);
+            var (listExit, listOut, _) = F.Run("list", "--json");
+            Assert.Equal(0, listExit);
+            using var doc = JsonDocument.Parse(listOut);
+            var names = doc.RootElement.EnumerateArray().Select(e => e.GetProperty("name").GetString()).ToList();
+            Assert.Equal(1, names.Count(n => n == "db"));        // 没有产生第二个 "ssh-box"
+            Assert.Equal(1, names.Count(n => n == "ssh-box"));
+            // 两个条目的占位符都仍可用（AAD 未被破坏）
+            Assert.Equal(0, F.Run("exec", "--allow-echo", "--", "/bin/echo", "{{db}}").Item1);
+            Assert.Equal(0, F.Run("exec", "--allow-echo", "--", "/bin/echo", "{{ssh-box}}").Item1);
+        }
+        finally { Environment.SetEnvironmentVariable("PWHIDE_PASSPHRASE", null); }
+    }
+
     // ---------- M2：执行引擎（I2/I3/I5 + 三模式 + 超时 + 退出码） ----------
 
     [Fact]

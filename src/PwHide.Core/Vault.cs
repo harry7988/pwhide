@@ -152,15 +152,78 @@ public sealed class Vault : IDisposable
     {
         ValidateName(newName, "条目名");
         var e = Find(oldName) ?? throw new VaultException($"条目不存在：{oldName}");
+        if (Find(newName) is { } clash && !ReferenceEquals(clash, e))
+            throw new VaultException($"条目已存在：{newName}");
         EnsureUnlocked();
-        var password = DecryptPassword(e);
+        // 尚未设密码的条目（Ct 为空）：改名只搬元数据，不能因"解密密码"失败而拒绝
+        var password = e.Ct.Length > 0 ? DecryptPassword(e) : null;
         var fields = e.Fields.Select(f => (f.Name, Value: DecryptField(e, f.Name))).ToList();
         e.Name = newName;
         e.UpdatedAt = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");
         e.Nonce = ""; e.Ct = "";
         e.Fields = [];
-        SetPassword(e, password);
+        if (password is not null) SetPassword(e, password);
         foreach (var (n, v) in fields) SetField(e, n, v);
+    }
+
+    /// <summary>编辑条目时某个字段的期望状态（GUI 编辑表单产出；加密字段传空值 = 保持原密文）。</summary>
+    public readonly record struct FieldUpdate(string Name, string Value, bool Plain);
+
+    /// <summary>
+    /// 编辑现有条目（复合写操作，调用方须先持写锁；需已解锁）。
+    /// - 元数据（类型/账号/租户）：null 即清除（区别于 GetOrAdd 的"null = 保持"）。
+    /// - newPassword 为 null：原密码密文原样保留（编辑界面从不载入密文值，只能覆盖）。
+    /// - fields 为编辑后的完整字段集合：未列出的现有字段被移除；明文字段值必填；
+    ///   加密字段值为空 = 保持原密文（仅对已存在的加密字段合法）。
+    /// - newName 与 name 不同即重命名（同 Rename：密码与加密字段在旧名下解密、新名下重加密）。
+    /// 全部校验先于任何改动：校验失败时条目对象保持原样（调用方不 Save 即无事发生）。
+    /// </summary>
+    public VaultEntry Update(string name, string? newName, string? type, string? username, string? tenant,
+                             string? newPassword, IReadOnlyList<FieldUpdate> fields)
+    {
+        var target = newName ?? name;
+        ValidateName(target, "条目名");
+        var e = Find(name) ?? throw new VaultException($"条目不存在：{name}");
+        if (target != name && Find(target) is { } clash && !ReferenceEquals(clash, e))
+            throw new VaultException($"条目已存在：{target}");
+        EnsureUnlocked();
+
+        // 1) 字段整体校验（不改任何状态）
+        var specs = new List<(string Name, string Value, bool Plain)>(fields.Count);
+        var wanted = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var f in fields)
+        {
+            ValidateName(f.Name, "字段名");
+            if (f.Name is "user" or "tenant")
+                throw new UsageException($"字段名 {f.Name} 为保留字，不能用作自定义字段");
+            if (!wanted.Add(f.Name))
+                throw new UsageException("同一字段名不能重复指定（-f 与 -pf 同名也不行：加密/明文二选一）");
+            var value = f.Value.Trim();
+            if (value.Length == 0)
+            {
+                // 空值仅对"已存在的加密字段"有意义：保持原密文
+                if (!f.Plain && e.Fields.Any(x => x.Name == f.Name)) continue;
+                throw new UsageException($"字段 {f.Name} 的值不能为空");
+            }
+            specs.Add((f.Name, value, f.Plain));
+        }
+
+        // 2) 改动（自此不会再抛出参数类错误）
+        if (newPassword is not null) SetPassword(e, newPassword);   // 先于重命名：无密码条目可在同一次编辑里补设密码
+        if (target != name) { Rename(name, target); e = Find(target)!; }
+        e.Type = type;
+        e.Username = username;
+        e.Tenant = tenant;
+        e.UpdatedAt = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");
+        e.Fields.RemoveAll(f => !wanted.Contains(f.Name));
+        foreach (var k in e.PlainFields.Keys.Where(k => !wanted.Contains(k)).ToList())
+            e.PlainFields.Remove(k);
+        foreach (var (n, v, plain) in specs)
+        {
+            if (plain) SetPlainField(e, n, v);
+            else SetField(e, n, v);
+        }
+        return e;
     }
 
     /// <summary>

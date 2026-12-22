@@ -62,6 +62,7 @@ public static partial class Loc
         "--verify 与 --json 不能同时使用（--verify 为人类交互验证通道，输出为终端文本）||--verify and --json cannot be combined (--verify is the human interactive channel and prints terminal text)",
         "用法：pwhide inspect <名> [--json] [--verify（人工核验：需交互终端手输主口令，解密显示密码与字段）]||usage: pwhide inspect <name> [--json] [--verify (human check: interactive terminal, typed passphrase, decrypted display)]",
         "条目不存在：*||entry not found: *",
+        "条目已存在：*||entry already exists: *",
         "用法：pwhide verify <名>（人工核验：需交互终端手输主口令，解密显示密码与字段）||usage: pwhide verify <name> (human check: interactive terminal, typed passphrase, decrypted display)",
         "--verify 需要在真实交互终端运行并手动输入主口令（当前为非交互或 stdin/stdout 被重定向——这是防止密文进入 AI 上下文/日志/管道的硬性限制）||--verify requires a real interactive terminal and a hand-typed master passphrase (non-interactive, or stdin/stdout redirected - hard limit that keeps secrets out of AI context/logs/pipes)",
         "verify 需要在真实交互终端运行并手动输入主口令（当前为非交互或 stdin/stdout 被重定向——这是防止密文进入 AI 上下文/日志/管道的硬性限制）||verify requires a real interactive terminal and a hand-typed master passphrase (non-interactive, or stdin/stdout redirected - hard limit that keeps secrets out of AI context/logs/pipes)",

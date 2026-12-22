@@ -347,7 +347,6 @@ public static class Commands
         ctx.OutText.WriteLine($"已重命名 {positional[0]} → {positional[1]}");
         ctx.OutText.WriteLine(Loc.T($"placeholders are now {{{{{positional[1]}}}}} / {{{{{positional[1]}}}}}.field",
             $"占位符现为 {{{{{positional[1]}}}}} / {{{{{positional[1]}}}}}.字段"));
-        ctx.OutText.WriteLine(Loc.T($"placeholders are now {{{{{positional[1]}}}}} / {{{{{positional[1]}}}}}.field", $"占位符现为 {{{{{positional[1]}}}}} / {{{{{positional[1]}}}}}.字段"));
         return ExitCodes.Ok;
     }
 
