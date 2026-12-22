@@ -1,0 +1,62 @@
+name: enc-probe (temporary, enc-probe branch only)
+on:
+  push:
+    branches: [enc-probe]
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build src/PwHide.Cli -c Debug
+        shell: bash
+      - name: Write probe scripts
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/probe-c.sh" <<'SH'
+          #!/usr/bin/env bash
+          echo "== C: env signals =="
+          env | grep -E '^(MSYSTEM|LANG|LC_ALL|LC_CTYPE|TERM|SHELL)=' || echo "(none)"
+          echo "console cp now: $(chcp.com | tr -cd '0-9')"
+          dll="$1"; H="$2"
+          export PWHIDE_PASSPHRASE=ci-pass-123 PWHIDE_LANG=zh
+          dotnet "$dll" --home "$H" init --no-harden >/dev/null 2>&1
+          echo ci-secret-9 | dotnet "$dll" --home "$H" set db -u root --password-stdin >/dev/null 2>&1
+          hex() { od -An -tx1 | tr -d ' \n'; }
+          echo "C-list-hex=$(dotnet "$dll" --home "$H" list 2>&1 | hex)"
+          echo "C-doctor-hex=$(dotnet "$dll" --home "$H" doctor 2>&1 | hex)"
+          SH
+      - name: Scenario A (pwsh step, console CP forced to 936, pwsh = pipe consumer)
+        shell: pwsh
+        run: |
+          "== A: env signals =="
+          Get-ChildItem Env: | Where-Object { $_.Name -match '^(MSYSTEM|LANG|LC_|TERM|SHELL|WSL)' } | ForEach-Object { "$($_.Name)=$($_.Value)" }
+          cmd /c chcp
+          chcp 936 | Out-Null
+          "GetConsoleOutputCP via [Console]::OutputEncoding: $([Console]::OutputEncoding.CodePage) $([Console]::OutputEncoding.WebName)"
+          $dll = "src\PwHide.Cli\bin\Debug\net10.0\pwhide.dll"
+          $H = "$env:RUNNER_TEMP\pwhide-probe-a"
+          $env:PWHIDE_LANG = 'zh'; $env:PWHIDE_PASSPHRASE = 'ci-pass-123'
+          dotnet $dll --home $H init --no-harden | Out-Null
+          'ci-secret-9' | dotnet $dll --home $H set db -u root --password-stdin | Out-Null
+          $l = dotnet $dll --home $H list 2>&1 | Out-String
+          "A-list-decoded-by-pwsh-codepoints=" + (([int[]][char[]]$l) -join ',')
+          "A-list-raw-bytes-as-utf8=" + (([int[]][byte[]][char[]]$l) -join ',')
+          "== C: console(936) -> Git Bash -> pwhide (stdout=pipe) =="
+          & 'C:\Program Files\Git\bin\bash.exe' "$env:RUNNER_TEMP\probe-c.sh" $dll "$env:RUNNER_TEMP\pwhide-probe-c"
+      - name: Scenario B (bash step directly)
+        shell: bash
+        run: |
+          echo "== B: env signals =="
+          env | grep -E '^(MSYSTEM|LANG|LC_ALL|LC_CTYPE|TERM|SHELL)=' || echo "(none)"
+          echo "console cp: $(chcp.com 2>&1 | tr -cd '0-9')"
+          dll=src/PwHide.Cli/bin/Debug/net10.0/pwhide.dll
+          H="$RUNNER_TEMP/pwhide-probe-b"
+          export PWHIDE_PASSPHRASE=ci-pass-123 PWHIDE_LANG=zh
+          dotnet "$dll" --home "$H" init --no-harden >/dev/null 2>&1
+          echo ci-secret-9 | dotnet "$dll" --home "$H" set db -u root --password-stdin >/dev/null 2>&1
+          hex() { od -An -tx1 | tr -d ' \n'; }
+          echo "B-list-hex=$(dotnet "$dll" --home "$H" list 2>&1 | hex)"
+          echo "B-doctor-hex=$(dotnet "$dll" --home "$H" doctor 2>&1 | hex)"
