@@ -2,6 +2,8 @@ name: enc-probe (temporary, enc-probe branch only)
 on:
   push:
     branches: [enc-probe]
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: windows-latest
