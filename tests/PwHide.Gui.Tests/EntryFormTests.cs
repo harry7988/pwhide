@@ -137,7 +137,7 @@ public class EntryFormTests : IDisposable
             Assert.Contains(problems, p => p.Contains("bad.name") && p.Contains("invalid name"));
             Assert.Contains(problems, p => p.Contains("user") && p.Contains("invalid name"));
             Assert.Contains(problems, p => p.Contains("duplicate field: a"));
-            Assert.Single(f.Fields);
+            Assert.Equal(4, problems.Count);                        // 四个问题一次全部报出
         });
     }
 
