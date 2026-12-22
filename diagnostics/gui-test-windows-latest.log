@@ -1,0 +1,14 @@
+Test run for D:\a\pwhide\pwhide\tests\PwHide.Gui.Tests\bin\Debug\net10.0-windows\PwHide.Gui.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:02.32]     PwHide.Gui.Tests.EntryFormTests.Create_PasswordMismatch_AndInvalidFieldName_Reported [FAIL]
+  Failed PwHide.Gui.Tests.EntryFormTests.Create_PasswordMismatch_AndInvalidFieldName_Reported [142 ms]
+  Error Message:
+   Assert.Single() Failure: The collection contained 3 items
+Collection: [FieldRow { Name = bad.name, Value = v, Plain = False, Existing = False }, FieldRow { Name = user, Value = v, Plain = False, Existing = False }, FieldRow { Name = a, Value = 1, Plain = False, Existing = False }]
+  Stack Trace:
+     at PwHide.Gui.Tests.EntryFormTests.OnWindows(Action body) in D:\a\pwhide\pwhide\tests\PwHide.Gui.Tests\EntryFormTests.cs:line 54
+   at PwHide.Gui.Tests.EntryFormTests.Create_PasswordMismatch_AndInvalidFieldName_Reported() in D:\a\pwhide\pwhide\tests\PwHide.Gui.Tests\EntryFormTests.cs:line 125
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Failed!  - Failed:     1, Passed:    17, Skipped:     0, Total:    18, Duration: 2 s - PwHide.Gui.Tests.dll (net10.0)
