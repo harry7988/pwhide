@@ -60,7 +60,8 @@ internal sealed class EntryForm : Form
     internal TextBox PassBox2 => _pass2;
     internal CheckBox ForceWeak => _forceWeak;
 
-    public static EntryForm Create() => new(null, []);
+    /// <param name="existingNames">当前库内全部条目名（新建重名预检：新建不得静默合并到同名条目）。</param>
+    public static EntryForm Create(IEnumerable<string> existingNames) => new(null, existingNames);
     /// <param name="allNames">当前库内全部条目名（重命名查重）。</param>
     public static EntryForm Edit(VaultEntry entry, IEnumerable<string> allNames) =>
         new(entry, allNames.Where(n => n != entry.Name));
@@ -270,8 +271,10 @@ internal sealed class EntryForm : Form
         else if (!IsValidName(name))
             problems.Add(L("name: only letters/digits/underscore/hyphen, starting with a letter or digit, length 1-64 (no '.')",
                            "名称仅允许字母/数字/下划线/连字符，以字母或数字开头，长度 1-64（不能含 '.'）"));
-        else if (Renamed && _otherNames.Contains(name))
-            problems.Add(L($"an entry named {name} already exists", $"已存在同名条目 {name}"));
+        else if (_otherNames.Contains(name))   // 新建：不得静默合并到同名条目；编辑：仅改名后才会命中（自身已排除）
+            problems.Add(IsEdit
+                ? L($"an entry named {name} already exists", $"已存在同名条目 {name}")
+                : L($"an entry named {name} already exists (use Edit… to change it)", $"已存在同名条目 {name}（修改请用\"编辑…\"）"));
 
         if (changePassword)
         {

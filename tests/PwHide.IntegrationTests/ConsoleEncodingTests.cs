@@ -204,6 +204,16 @@ public class ConsoleEncodingTests : IDisposable
     }
 
     [Fact]
+    public void EffectiveLocale_LcAllBeatsLcCtypeBeatsLang()
+    {
+        Assert.Equal(("LC_ALL", "C.UTF-8"), OutputChannel.EffectiveLocale(k => k == "LC_ALL" ? "C.UTF-8" : "x"));
+        Assert.Equal(("LC_CTYPE", "zh_CN.UTF-8"), OutputChannel.EffectiveLocale(k => k == "LC_CTYPE" ? "zh_CN.UTF-8" : k == "LANG" ? "C" : null));
+        Assert.Equal(("LANG", "C"), OutputChannel.EffectiveLocale(k => k == "LANG" ? "C" : null));
+        Assert.Equal(("LANG", "C"), OutputChannel.EffectiveLocale(k => k == "LC_ALL" ? "" : k == "LANG" ? "C" : null));   // 空串视为未设置
+        Assert.Null(OutputChannel.EffectiveLocale(_ => null));
+    }
+
+    [Fact]
     public void Pipe_Utf8LocaleWithoutTerm_FollowsConsoleCodepage()
     {
         // 用户全局设过 LANG=*.UTF-8 后在 cmd/PowerShell 里管道：原生消费者按代码页解码，UTF-8 字节会乱码 → 不能误判

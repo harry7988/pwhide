@@ -176,7 +176,9 @@ public sealed class Vault : IDisposable
     /// - fields 为编辑后的完整字段集合：未列出的现有字段被移除；明文字段值必填；
     ///   加密字段值为空 = 保持原密文（仅对已存在的加密字段合法）。
     /// - newName 与 name 不同即重命名（同 Rename：密码与加密字段在旧名下解密、新名下重加密）。
-    /// 全部校验先于任何改动：校验失败时条目对象保持原样（调用方不 Save 即无事发生）。
+    /// 参数类校验（名称/保留字/重复/空值/重名）先于任何改动：校验失败时条目对象保持原样。
+    /// 重命名需要解密既有密文：若密文损坏，解密失败可能发生在密码已覆盖之后——只影响调用方即将丢弃的
+    /// 内存实例（调用方异常路径不 Save，磁盘不变）。
     /// </summary>
     public VaultEntry Update(string name, string? newName, string? type, string? username, string? tenant,
                              string? newPassword, IReadOnlyList<FieldUpdate> fields)

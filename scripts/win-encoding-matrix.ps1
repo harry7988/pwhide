@@ -45,10 +45,10 @@ if (-not $VaultDir) { $VaultDir = Join-Path $env:TEMP ("pwhide-enc-" + [guid]::N
 $prevCp = [Console]::OutputEncoding.CodePage
 $prevPw = $env:PWHIDE_PASSPHRASE; $prevLang = $env:PWHIDE_LANG; $prevOv = $env:PWHIDE_OUTPUT_ENCODING
 $env:PWHIDE_LANG = 'zh'; $env:PWHIDE_PASSPHRASE = 'ci-pass-123'; $env:PWHIDE_OUTPUT_ENCODING = $null
-chcp 936 | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "chcp 936 failed (exit $LASTEXITCODE)" }
 $failed = $false
 try {
+    chcp 936 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "chcp 936 failed (exit $LASTEXITCODE)" }
     & dotnet $Dll --home $VaultDir init --no-harden | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "pwhide init failed (exit $LASTEXITCODE)" }
     # 录入一条条目：断言目标是 list 表头里的 "名称"（UTF-8 = e5 90 8d e7 a7 b0，GBK = c3 fb b3 c6）

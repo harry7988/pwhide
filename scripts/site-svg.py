@@ -41,7 +41,7 @@ T = {
                   "the output flows back through pwhide, where the password is replaced by the placeholder before the AI sees it",
         gui_title="Windows GUI", gui_lead="The win-x64 package ships <code>PwHide.Gui.exe</code>. Unlock with the master passphrase, then create, list, edit, and delete entries - same encrypted vault as the CLI, always in sync.",
         gui_li1="<b>Edit without revealing.</b> Type, username, tenant, plain fields and the entry name are editable in place. Passwords and encrypted fields are never displayed - they can only be overwritten (leave blank to keep).",
-        gui_li2="<b>Guard rails.</b> Weak-password warnings, confirmation before removing an encrypted field or renaming, and a warning if the CLI changed the entry while the dialog was open.",
+        gui_li2="<b>Guard rails.</b> Weak-password warnings, a new entry whose name already exists is refused, confirmation before removing an encrypted field or renaming, and a warning if the CLI changed the entry while the dialog was open.",
         gui_li3="<b>Boundary.</b> <code>exec</code>, keychain, rotation and hardening stay in the CLI.",
         btn_new="New entry…", btn_edit="Edit…", btn_del="Delete", btn_ph="Placeholders", btn_ref="Refresh", btn_lang="English",
         col_name="name", col_type="type", col_user="user", col_tenant="tenant", col_fields="fields (plain / encrypted)",
@@ -51,7 +51,7 @@ T = {
         btn_save="Save", btn_cancel="Cancel",
         gui_aria="pwhide GUI: the entry list with an edit dialog open. Plain fields show their value; "
                  "the password and encrypted fields only show masking dots",
-        tests="332 tests (unit + integration + GUI logic)",
+        tests="334 tests (unit + integration + GUI logic)",
     ),
     "zh": dict(
         how_title="代理是怎么工作的",
@@ -68,7 +68,7 @@ T = {
                   "其中的密码被替换回占位符后 AI 才能看到",
         gui_title="Windows 图形界面", gui_lead="win-x64 包内置 <code>PwHide.Gui.exe</code>：用主口令解锁后，新建、列出、编辑、删除条目——与 CLI 共用同一加密库，数据实时同步。",
         gui_li1="<b>编辑不泄密。</b>类型、账号、租户、明文字段与条目名可直接修改；密码与加密字段永不显示，只能覆盖（留空 = 保持不变）。",
-        gui_li2="<b>护栏。</b>弱密码警告；删除加密字段、改名前确认；编辑期间条目被 CLI 改动会提醒。",
+        gui_li2="<b>护栏。</b>弱密码警告；新建重名拒绝；删除加密字段、改名前确认；编辑期间条目被 CLI 改动会提醒。",
         gui_li3="<b>边界。</b><code>exec</code>、钥匙串、口令轮换、加固仍由 CLI 提供。",
         btn_new="新建条目…", btn_edit="编辑…", btn_del="删除", btn_ph="占位符", btn_ref="刷新", btn_lang="English",
         col_name="名称", col_type="类型", col_user="账号", col_tenant="租户", col_fields="字段（明文 / 加密）",
@@ -77,7 +77,7 @@ T = {
         fld_plain_tag="明文 · 可编辑", fld_enc_tag="加密 · 输入即覆盖",
         btn_save="保存", btn_cancel="取消",
         gui_aria="pwhide 图形界面：条目列表与打开的编辑对话框。明文字段显示现值；密码与加密字段只显示掩码圆点",
-        tests="332 项测试（单元 + 集成 + GUI 逻辑）",
+        tests="334 项测试（单元 + 集成 + GUI 逻辑）",
     ),
 }
 
@@ -377,6 +377,13 @@ ICONS = {
 
 
 # ---------------------------------------------------------------- 页面补丁
+def replace_section(html: str, id_attr: str, new: str) -> str:
+    """把 <section … id_attr …> 到其 </section>（含）整体替换为 new。"""
+    a = html.index(f"<section {id_attr}")
+    b = html.index("</section>", a) + len("</section>")
+    return html[:a] + new + html[b:]
+
+
 def block(start, end, inner):
     return f"<!-- {start}:START -->\n{inner}\n<!-- {end}:END -->"
 
@@ -393,31 +400,46 @@ def patch(lang: str, html: str) -> str:
         i = html.index(cs)
         j = html.index(ce, i) + len(ce)
         html = html[:i] + css_all + html[j:]
+    # 早期版本写入过一份不带标记的生成 CSS：它不受标记块管理、--check 也看不见（删规则时会残留生效）——清掉
+    banner = "/* ============ SVG 动效"
+    if html.count(banner) > 1:
+        first = html.index(banner)
+        start = html.index(cs)
+        assert first < start, "stray generated CSS after the marked block?"
+        html = html[:first] + html[start:]
+    assert html.count(banner) == 1 and html.count(cs) == 1, "generated CSS must live exactly once, inside its marker block"
     # 2) 导航加"工作原理"
     nav_old = '<a href="#features">'
     if t["nav"] not in html:
         assert nav_old in html
         html = html.replace(nav_old, t["nav"] + nav_old, 1)
-    # 3) "工作原理"区块：插在 hero 之后
-    if 'id="how"' not in html:
-        assert "</header>\n" in html
-        sec = ('</header>\n\n<section id="how" class="reveal">\n  <div class="wrap">\n    <h2>%s</h2>\n    <p class="lead">%s</p>\n    %s\n  </div>\n</section>\n'
-               % (esc(t["how_title"]), t["how_lead"], block("FLOW", "FLOW", "@FLOW@")))
-        html = html.replace("</header>\n", sec, 1)
-    # 4) GUI 小节拆成独立区块 + 窗口示意
-    if 'id="gui"' not in html:
-        # 原 #ai 小节里塞着 "<h2>GUI</h2><p class=lead>…</p><h2>AI 契约</h2>…"：把 GUI 部分拆成独立区块并配窗口示意
-        a = html.index('<section id="ai" class="reveal">')
-        first_lead_end = html.index("</p>", html.index('<p class="lead">', a)) + len("</p>")
-        h2_ai = html.index("<h2>", first_lead_end)          # 第二个 h2：AI 契约小节起点
-        end = html.index("</section>", h2_ai) + len("</section>")
-        rest = html[h2_ai:end]
-        gui = ('<section id="gui" class="reveal">\n  <div class="wrap">\n    <h2>%s</h2>\n    <p class="lead">%s</p>\n'
-               '    <div class="gui-grid">\n      <div>\n        <ul class="gui-points">\n          <li>%s</li>\n          <li>%s</li>\n          <li>%s</li>\n        </ul>\n      </div>\n'
-               '      <div>\n%s\n      </div>\n    </div>\n  </div>\n</section>\n\n'
-               % (esc(t["gui_title"]), t["gui_lead"], t["gui_li1"], t["gui_li2"], t["gui_li3"],
-                  block("GUIMOCK", "GUIMOCK", "@GUI@")))
-        html = html[:a] + gui + '<section id="ai" class="reveal">\n  <div class="wrap">\n    ' + rest + "\n" + html[end:]
+    # 3) "工作原理"与"GUI"两个 <section> 由生成器完整托管：标题、文案、SVG 都在标记块内，标记块之外不留任何
+    #    生成内容（否则文案改动落不到页面，--check 也看不见）。重跑即整体覆盖。
+    how_sec = block("HOWSEC", "HOWSEC",
+                    '<section id="how" class="reveal">\n  <div class="wrap">\n    <h2>%s</h2>\n    <p class="lead">%s</p>\n    %s\n  </div>\n</section>'
+                    % (esc(t["how_title"]), t["how_lead"], flow_block(t)))
+    gui_sec = block("GUISEC", "GUISEC",
+                    '<section id="gui" class="reveal">\n  <div class="wrap">\n    <h2>%s</h2>\n    <p class="lead">%s</p>\n'
+                    '    <div class="gui-grid">\n      <div>\n        <ul class="gui-points">\n          <li>%s</li>\n          <li>%s</li>\n          <li>%s</li>\n        </ul>\n      </div>\n'
+                    '      <div class="gui-wrap">\n%s\n      </div>\n    </div>\n  </div>\n</section>'
+                    % (esc(t["gui_title"]), t["gui_lead"], t["gui_li1"], t["gui_li2"], t["gui_li3"], gui_mock(t)))
+    if "<!-- HOWSEC:START -->" not in html:
+        if 'id="how"' in html:       # 迁移：早期版本只托管了区块内部的 SVG
+            html = replace_section(html, 'id="how"', how_sec + "\n")
+        else:
+            assert "</header>\n" in html
+            html = html.replace("</header>\n", "</header>\n\n" + how_sec + "\n", 1)
+    if "<!-- GUISEC:START -->" not in html:
+        if 'id="gui"' in html:       # 迁移：同上
+            html = replace_section(html, 'id="gui"', gui_sec + "\n")
+        else:
+            # 原 #ai 小节里塞着 "<h2>GUI</h2><p class=lead>…</p><h2>AI 契约</h2>…"：把 GUI 部分拆成独立区块
+            a = html.index('<section id="ai" class="reveal">')
+            first_lead_end = html.index("</p>", html.index('<p class="lead">', a)) + len("</p>")
+            h2_ai = html.index("<h2>", first_lead_end)          # 第二个 h2：AI 契约小节起点
+            end = html.index("</section>", h2_ai) + len("</section>")
+            rest = html[h2_ai:end]
+            html = html[:a] + gui_sec + "\n\n" + '<section id="ai" class="reveal">\n  <div class="wrap">\n    ' + rest + "\n" + html[end:]
     # 4b) 文案修正（幂等）：质量卡片的测试数/评审轮数；英文页残留的中文标点与中文版链接
     import re
     html, n = re.subn(r'(<div class="card glass b6"><svg.*?</svg><h3>[^<]*</h3><p>)[^,，]*?([,，])',
@@ -451,21 +473,30 @@ GUI_POINTS_CSS = """.gui-points{list-style:none;display:grid;gap:14px;color:var(
 
 
 def render(lang: str, html: str):
-    """用生成器输出替换各标记块；返回 (html, 各块文本)。"""
-    t = T[lang]
+    """用生成器输出替换各标记块（CSS、工作原理区、GUI 区）；返回 (html, 各块文本)。"""
     html = patch(lang, html)
     out = {}
-    for name, fn in (("FLOW", flow_block), ("GUIMOCK", gui_mock)):
-        s, e = f"<!-- {name}:START -->\n", f"\n<!-- {name}:END -->"
-        assert s in html and e in html, f"markers for {name} missing"
-        inner = fn(t)
-        out[name] = inner
-        if name == "GUIMOCK":
-            inner = '<div class="gui-wrap">\n' + inner + '\n</div>'
-        i = html.index(s) + len(s)
-        j = html.index(e, i)
-        html = html[:i] + inner + html[j:]
-    return html, out
+    for name in ("HOWSEC", "GUISEC"):
+        s_, e_ = f"<!-- {name}:START -->", f"<!-- {name}:END -->"
+        assert s_ in html and e_ in html, f"markers for {name} missing"
+        i = html.index(s_)
+        j = html.index(e_, i) + len(e_)
+        out[name] = html[i:j]
+        html = html[:i] + f"@@{name}@@" + html[j:]      # 先占位，保证另一个同名标记不被误匹配
+    t = T[lang]
+    new = {
+        "HOWSEC": block("HOWSEC", "HOWSEC",
+                        '<section id="how" class="reveal">\n  <div class="wrap">\n    <h2>%s</h2>\n    <p class="lead">%s</p>\n    %s\n  </div>\n</section>'
+                        % (esc(t["how_title"]), t["how_lead"], flow_block(t))),
+        "GUISEC": block("GUISEC", "GUISEC",
+                        '<section id="gui" class="reveal">\n  <div class="wrap">\n    <h2>%s</h2>\n    <p class="lead">%s</p>\n'
+                        '    <div class="gui-grid">\n      <div>\n        <ul class="gui-points">\n          <li>%s</li>\n          <li>%s</li>\n          <li>%s</li>\n        </ul>\n      </div>\n'
+                        '      <div class="gui-wrap">\n%s\n      </div>\n    </div>\n  </div>\n</section>'
+                        % (esc(t["gui_title"]), t["gui_lead"], t["gui_li1"], t["gui_li2"], t["gui_li3"], gui_mock(t))),
+    }
+    for name, blk in new.items():
+        html = html.replace(f"@@{name}@@", blk, 1)
+    return html, new
 
 
 def main() -> int:

@@ -101,23 +101,38 @@ internal sealed class MainForm : Form
 
     private void CreateEntry()
     {
-        using var form = EntryForm.Create();
+        using var fresh = Vault.Open(_home);   // 仅元数据：新建表单只用于重名预检
+        using var form = EntryForm.Create(fresh.Data.Entries.Select(e => e.Name));
         if (form.ShowDialog() != DialogResult.OK) return;
         try
         {
-            // 写事务：持锁 + 新开实例（读到锁后最新状态），失败只丢弃该实例、不影响后续
+            string? exists = null;
             {
+                // 写事务：持锁 + 新开实例（读到锁后最新状态），失败只丢弃该实例、不影响后续
                 using var _lock = Vault.FileLock.Acquire(_home);
                 using var vault = Vault.Open(_home);
                 vault.Unlock(_passphrase);
-                var entry = vault.GetOrAdd(form.EntryName, form.Type, form.Username, form.Tenant);
-                vault.SetPassword(entry, form.NewPassword!);
-                foreach (var f in form.Fields)
+                // 新建不得静默合并到同名条目（GetOrAdd 是 upsert，会覆盖其密码）：表单打开后被 CLI 建好的
+                // 同名条目也在此拦截。要改既有条目请走"编辑…"
+                if (vault.Find(form.EntryName) is not null)
+                    exists = L($"An entry named \"{form.EntryName}\" already exists (it was created while the form was open). Nothing was saved - use Edit… to change it.",
+                               $"已存在同名条目 {form.EntryName}（表单打开期间被创建）。本次未保存——请用\"编辑…\"修改它。");
+                else
                 {
-                    if (f.Plain) vault.SetPlainField(entry, f.Name, f.Value);
-                    else vault.SetField(entry, f.Name, f.Value);
+                    var entry = vault.GetOrAdd(form.EntryName, form.Type, form.Username, form.Tenant);
+                    vault.SetPassword(entry, form.NewPassword!);
+                    foreach (var f in form.Fields)
+                    {
+                        if (f.Plain) vault.SetPlainField(entry, f.Name, f.Value);
+                        else vault.SetField(entry, f.Name, f.Value);
+                    }
+                    vault.Save();
                 }
-                vault.Save();
+            }
+            if (exists is not null)
+            {
+                MessageBox.Show(exists, "pwhide", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
             // 锁已释放（弹窗期间不持锁，避免模态框阻塞并发 CLI 写）
             Reload(form.EntryName);
@@ -152,6 +167,14 @@ internal sealed class MainForm : Form
                 using var probe = Vault.Open(_home);
                 latest = probe.Find(oldName) is { } p ? Fingerprint(p) : null;
             }
+            if (latest is null)
+            {
+                // 打开表单后条目被删除：不复活、不保存
+                MessageBox.Show(L("This entry no longer exists (it was deleted while you were editing). Nothing was saved.",
+                                  "该条目已不存在（编辑期间被删除）。本次未保存任何内容。"),
+                    "pwhide", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             if (latest != snapshot)
             {
                 var overwrite = MessageBox.Show(
@@ -161,25 +184,33 @@ internal sealed class MainForm : Form
                 if (overwrite != DialogResult.Yes) return;
             }
 
+            // 锁内只做复核与保存；任何提示都记下来、放锁之后再弹（弹窗期间不持锁，避免阻塞并发 CLI 写）
+            string? failure = null;
             {
                 using var _lock = Vault.FileLock.Acquire(_home);
                 using var vault = Vault.Open(_home);
                 vault.Unlock(_passphrase);
                 var live = vault.Find(oldName);
-                if (live is null || Fingerprint(live) != latest)
-                {
+                if (live is null)
+                    failure = L("This entry was deleted while saving. Nothing was saved.",
+                                "保存期间该条目被删除。本次未保存任何内容。");
+                else if (Fingerprint(live) != latest)
                     // 确认之后又变了：不盲目覆盖，放弃本次保存
-                    MessageBox.Show(L("The entry changed again while saving. Nothing was saved - reopen it and retry.",
-                                      "保存期间该条目再次被改动。本次未保存任何内容——请重新打开后重试。"),
-                        "pwhide", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
+                    failure = L("The entry changed again while saving. Nothing was saved - reopen it and retry.",
+                                "保存期间该条目再次被改动。本次未保存任何内容——请重新打开后重试。");
+                else
+                {
+                    vault.Update(oldName, form.Renamed ? form.EntryName : null, form.Type, form.Username, form.Tenant,
+                                 form.NewPassword,
+                                 form.Fields.Select(f => new Vault.FieldUpdate(f.Name, f.Value, f.Plain)).ToList());
+                    vault.Save();
                 }
-                vault.Update(oldName, form.Renamed ? form.EntryName : null, form.Type, form.Username, form.Tenant,
-                             form.NewPassword,
-                             form.Fields.Select(f => new Vault.FieldUpdate(f.Name, f.Value, f.Plain)).ToList());
-                vault.Save();
             }
-            // 锁已释放后才刷新/弹窗（弹窗期间不持锁，避免模态框阻塞并发 CLI 写）
+            if (failure is not null)
+            {
+                MessageBox.Show(failure, "pwhide", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             Reload(form.EntryName);
             WarnWeakFields(form.Fields);
         }

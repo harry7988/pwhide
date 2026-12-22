@@ -15,7 +15,7 @@ AI writes:  pwhide exec -- mysql -u {{db.user}} -p{{db}} -e "SELECT 1"
 AI receives: mysql: [output] ...  (any password in the output is replaced with {{db}})
 ```
 
-**Status: v0.11.0** — 332 tests passing (158 unit + 156 integration + 18 GUI-logic tests on Windows CI), CI on three platforms (macOS / Ubuntu / Windows) with a Native AOT smoke test (including a real-sudo hardening flow) all green. Threat model: [docs/threat-model.en.md](docs/threat-model.en.md); milestones: [PLAN.md](PLAN.md). UI language defaults to **English**; `pwhide language zh` switches to Chinese.
+**Status: v0.11.0** — 334 tests passing (158 unit + 157 integration + 19 GUI-logic tests on Windows CI), CI on three platforms (macOS / Ubuntu / Windows) with a Native AOT smoke test (including a real-sudo hardening flow) all green. Threat model: [docs/threat-model.en.md](docs/threat-model.en.md); milestones: [PLAN.md](PLAN.md). UI language defaults to **English**; `pwhide language zh` switches to Chinese.
 
 ## Highlights
 
@@ -38,7 +38,7 @@ A visual walkthrough (workflow diagram, terminal sessions, the Windows-encoding 
 
 ## Windows visual GUI
 
-`pwhide` ships with a **Windows Forms GUI** (`PwHide.Gui.exe`, included in the win-x64 package): unlock with the master passphrase, then visually **list, create, edit and delete entries** — name/type/username/tenant, custom fields with per-field encrypt-or-plain choice, weak-password warning, and a placeholder viewer. Editing (0.11.0): double-click an entry to change type / username / tenant / plain fields, add or remove fields, rename it, or overwrite the password — passwords and encrypted fields are never displayed, only overwritten (leave blank to keep). It uses the exact same encrypted vault as the CLI (same machine, same `~/.pwhide`), so CLI and GUI stay in sync. Run `PwHide.Gui.exe` from the extracted package (or `dotnet run --project src/PwHide.Gui` from source on Windows). Boundary: the GUI manages entries only — exec, passphrase rotation, hardening and keychain stay in the CLI; with a hardened vault, do writes in a terminal.
+`pwhide` ships with a **Windows Forms GUI** (`PwHide.Gui.exe`, included in the win-x64 package): unlock with the master passphrase, then visually **list, create, edit and delete entries** — name/type/username/tenant, custom fields with per-field encrypt-or-plain choice, weak-password warning, and a placeholder viewer. Editing (0.11.0): double-click an entry to change type / username / tenant / plain fields, add or remove fields, rename it, or overwrite the password — passwords and encrypted fields are never displayed, only overwritten (leave blank to keep). Creating a new entry whose name already exists is refused (use Edit instead). It uses the exact same encrypted vault as the CLI (same machine, same `~/.pwhide`), so CLI and GUI stay in sync. Run `PwHide.Gui.exe` from the extracted package (or `dotnet run --project src/PwHide.Gui` from source on Windows). Boundary: the GUI manages entries only — exec, passphrase rotation, hardening and keychain stay in the CLI; with a hardened vault, do writes in a terminal.
 
 ## Quick start
 
@@ -107,8 +107,8 @@ Download from [Releases](https://github.com/harry7988/pwhide/releases) (SHA256SU
 ## Development
 
 ```bash
-dotnet test          # 314 tests: unit (crypto/vault/placeholders/redaction/launcher/hardening/weak-secrets/probes) + integration (full CLI flows)
-dotnet test tests/PwHide.Gui.Tests   # Windows only: 18 WinForms form-logic tests (not in the sln)
+dotnet test          # 315 tests: unit (crypto/vault/placeholders/redaction/launcher/hardening/weak-secrets/probes) + integration (full CLI flows)
+dotnet test tests/PwHide.Gui.Tests   # Windows only: 19 WinForms form-logic tests (not in the sln)
 bash docker/run-linux-tests.sh   # full suite + real-root hardening scenarios in an isolated container
 ```
 

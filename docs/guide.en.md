@@ -28,7 +28,7 @@ After the three steps, the AI's world contains only `{{placeholders}}` and redac
 
 The win-x64 package contains `PwHide.Gui.exe`: unlock with the master passphrase to **list all entries** (name/type/username/tenant/fields) and **create entries** via a form (password + confirm, per-field encrypt-or-plain, weak-password warning, one-click placeholder view). It shares the same encrypted vault as the CLI — entries created in the GUI are immediately usable with `pwhide exec`, and vice versa.
 
-**Editing entries (0.11.0)**: double-click an entry (or *Edit…*) to change type / username / tenant / plain fields, add or remove fields, rename the entry, or overwrite the password. Passwords and encrypted fields are **never displayed** — they can only be overwritten; leave the new password blank to keep the current one. Existing field names and their encrypted/plain choice are fixed (remove and re-add to change); removing an encrypted field asks for confirmation.
+**Editing entries (0.11.0)**: double-click an entry (or *Edit…*) to change type / username / tenant / plain fields, add or remove fields, rename the entry, or overwrite the password. Passwords and encrypted fields are **never displayed** — they can only be overwritten; leave the new password blank to keep the current one. Existing field names and their encrypted/plain choice are fixed (remove and re-add to change); removing an encrypted field asks for confirmation. Creating a new entry whose name already exists is refused - use Edit instead.
 
 ## Stream forwarding (pipes)
 
@@ -68,11 +68,11 @@ Note: with stdin occupied by a pipe, the master passphrase cannot be typed inter
 3. once output is piped or redirected the rules change entirely: raw bytes go to the consumer, and whoever reads them picks the decoder;
 4. old pwhide always wrote UTF-8 into pipes: decoded as GBK it became `鏈?鎵惧埌 vault锛圕:...`; decoded as UTF-16LE it became `pwhide: 睰楨敤›鳦...` (the mojibake samples in the comparison image are computed from real binary output).
 
-**0.7+ auto-adapts**: real console → `WriteConsoleW` (codepage-independent); pipe → transcoded by the session console code page; file redirect → UTF-8.
-
-**Fallback** (if auto-detection is still wrong, set it once globally):
+**0.7–0.10 auto-adapts** (0.11.0 upgrades the pipe rule, see below): real console → `WriteConsoleW` (codepage-independent); pipe → transcoded by the session console code page; file redirect → UTF-8.
 
 **Git Bash / MSYS2 / WSL (0.11.0)**: these are UTF-8 terminals whose hidden console code page is still 936 on Chinese Windows — the old "pipe → console code page" rule produced GBK and garbled them. pwhide now looks at the caller's environment before transcoding a pipe: `MSYSTEM` (Git Bash / MSYS2), `WSL_DISTRO_NAME`, or a UTF-8 locale together with `TERM` → UTF-8. Native cmd / PowerShell pipelines keep the code-page rule, so `pwhide list | Select-String` still decodes correctly. `pwhide doctor` reports which pipe channel was chosen and why. Reproduced and regression-tested on a real Windows runner (`scripts/win-encoding-matrix.ps1`, console code page 936).
+
+**Fallback** (if auto-detection is still wrong, set it once globally):
 
 ```powershell
 pwhide doctor                        # diagnostics: current channel/codepage/source

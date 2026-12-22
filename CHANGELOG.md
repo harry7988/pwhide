@@ -8,18 +8,18 @@ GitHub Release 的发布说明由本文件生成：标签 `X.Y.Z` 的 Release �
 ## 0.11.0 — 2026-12-22
 
 **English**
-- **Edit entries in the GUI** (`PwHide.Gui.exe`, Windows x64): double-click an entry (or *Edit…*) to change its type / username / tenant / plain fields, add or remove fields, overwrite the password, or rename the entry. Passwords and encrypted fields are **never displayed** — they can only be overwritten (leave blank to keep the current value). The name and the encrypted/plain choice of an existing field are fixed; removing an encrypted field asks for confirmation. If the entry was changed by the CLI while the dialog was open, the GUI warns before overwriting.
+- **Edit entries in the GUI** (`PwHide.Gui.exe`, Windows x64): double-click an entry (or *Edit…*) to change its type / username / tenant / plain fields, add or remove fields, overwrite the password, or rename the entry. Passwords and encrypted fields are **never displayed** — they can only be overwritten (leave blank to keep the current value). The name and the encrypted/plain choice of an existing field are fixed; removing an encrypted field asks for confirmation. Creating a *new* entry whose name already exists is now refused (use Edit instead) — it used to silently merge into the existing entry and overwrite its password. If the entry was changed by the CLI while the dialog was open, the GUI warns before overwriting.
 - **Windows: UTF-8 terminals no longer garble** (Git Bash / mintty, MSYS2, WSL). When stdout is a pipe, pwhide now looks at the caller's environment (`MSYSTEM`, `WSL_DISTRO_NAME`, or a UTF-8 locale together with `TERM`) and writes UTF-8 instead of transcoding to the console code page — the cause of the mojibake reported on Chinese Windows, where the hidden console code page is 936. Native cmd / PowerShell pipelines keep the previous behavior (console code page), and an explicit `PWHIDE_OUTPUT_ENCODING` / `pwhide doctor --output-encoding` still wins. `pwhide doctor` reports which pipe channel was chosen and why. Reproduced and regression-tested on a real Windows runner with console code page 936 (`scripts/win-encoding-matrix.ps1`).
 - `pwhide rename` now refuses a name that is already taken (it used to create two entries with the same name, the second one unreachable) and works for entries that have no password yet; the placeholder hint is printed once instead of twice.
 - Release notes are bilingual (English first, then Chinese) and generated from this changelog.
-- Tests: 332 — 158 unit + 156 integration + 18 GUI logic tests that run on Windows CI.
+- Tests: 334 — 158 unit + 157 integration + 19 GUI logic tests that run on Windows CI.
 
 **中文**
-- **GUI 编辑条目**（`PwHide.Gui.exe`，Windows x64）：双击条目（或点"编辑…"）可修改类型 / 账号 / 租户 / 明文字段，增删字段，覆盖密码，或给条目改名。密码与加密字段**永不显示**——只能覆盖（留空 = 保持现值）。既有字段的字段名与加密/明文属性固定；删除加密字段需确认。编辑期间若该条目被 CLI 改动过，GUI 会在覆盖前提醒。
+- **GUI 编辑条目**（`PwHide.Gui.exe`，Windows x64）：双击条目（或点"编辑…"）可修改类型 / 账号 / 租户 / 明文字段，增删字段，覆盖密码，或给条目改名。密码与加密字段**永不显示**——只能覆盖（留空 = 保持现值）。既有字段的字段名与加密/明文属性固定；删除加密字段需确认。*新建*条目撞到已有名字现在会被拒绝（请改用编辑）——原先会静默合并到同名条目并覆盖其密码。编辑期间若该条目被 CLI 改动过，GUI 会在覆盖前提醒。
 - **Windows：UTF-8 终端不再乱码**（Git Bash / mintty、MSYS2、WSL）。stdout 为管道时，pwhide 现在根据调用方环境（`MSYSTEM`、`WSL_DISTRO_NAME`，或 UTF-8 区域设置 + `TERM`）直接输出 UTF-8，不再按控制台代码页转码——这正是中文 Windows 上乱码的根因（这类终端的隐藏控制台代码页仍是 936）。cmd / PowerShell 原生管道保持原行为（按控制台代码页转码），显式的 `PWHIDE_OUTPUT_ENCODING` / `pwhide doctor --output-encoding` 仍然优先。`pwhide doctor` 会报告管道通道的选择与判定依据。已在真实 Windows Runner（控制台代码页 936）上复现并固化为回归测试（`scripts/win-encoding-matrix.ps1`）。
 - `pwhide rename` 现在拒绝改成已存在的名字（原先会产生两个同名条目，第二个无法访问），并支持尚未设置密码的条目；占位符提示只打印一次（原先打印两次）。
 - Release notes 改为中英双语（先英文后中文），由本更新日志生成。
-- 测试：332 项——158 单元 + 156 集成 + 18 项在 Windows CI 上运行的 GUI 逻辑测试。
+- 测试：334 项——158 单元 + 157 集成 + 19 项在 Windows CI 上运行的 GUI 逻辑测试。
 
 ## 0.10.0 — 2026-09-20
 

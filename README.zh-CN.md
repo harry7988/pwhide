@@ -11,7 +11,7 @@
 
 > 面向 AI 编程工具的本地密码代填 CLI —— AI 只看到占位符和执行结果，密码永远不进入对话上下文。
 
-**状态：v0.11.0 已实现** —— 332 个测试全部通过（158 单元 + 156 集成 + 18 项在 Windows CI 上运行的 GUI 逻辑测试），CI 三平台（macOS / Ubuntu / Windows）构建测试 + Native AOT 冒烟（含真实 sudo 的管理员级加固流程）全绿；威胁模型见 [docs/threat-model.md](docs/threat-model.md)，里程碑状态见 [PLAN.md](PLAN.md)。
+**状态：v0.11.0 已实现** —— 334 个测试全部通过（158 单元 + 157 集成 + 19 项在 Windows CI 上运行的 GUI 逻辑测试），CI 三平台（macOS / Ubuntu / Windows）构建测试 + Native AOT 冒烟（含真实 sudo 的管理员级加固流程）全绿；威胁模型见 [docs/threat-model.md](docs/threat-model.md)，里程碑状态见 [PLAN.md](PLAN.md)。
 
 ## 为什么需要 pwhide
 
@@ -75,7 +75,7 @@ dotnet publish src/PwHide.Cli -c Release -r osx-arm64 /p:PublishAot=true -o publ
 
 ## Windows 可视化界面
 
-win-x64 压缩包内置 **`PwHide.Gui.exe`**（WinForms 窗口程序）：输入主口令解锁后，可视化地**列出、新建、编辑与删除条目**——名称/类型/账号/租户、自定义字段逐字段选择加密或明文、弱密码警告、占位符一键查看。编辑（0.11.0）：双击条目即可修改类型/账号/租户/明文字段、增删字段、改名或覆盖密码——密码与加密字段永不显示，只能覆盖（留空 = 保持不变）。它与 CLI 使用同一个本地加密库（同机同 `~/.pwhide`），两边实时同步。边界：GUI 只做条目管理；执行命令（exec）、更换主口令（rotate）、加固（harden）与钥匙串仍在 CLI 完成；vault 已加固时，写操作请在终端进行。
+win-x64 压缩包内置 **`PwHide.Gui.exe`**（WinForms 窗口程序）：输入主口令解锁后，可视化地**列出、新建、编辑与删除条目**——名称/类型/账号/租户、自定义字段逐字段选择加密或明文、弱密码警告、占位符一键查看。编辑（0.11.0）：双击条目即可修改类型/账号/租户/明文字段、增删字段、改名或覆盖密码——密码与加密字段永不显示，只能覆盖（留空 = 保持不变）。新建条目撞到已有名字会被拒绝（请改用编辑）。它与 CLI 使用同一个本地加密库（同机同 `~/.pwhide`），两边实时同步。边界：GUI 只做条目管理；执行命令（exec）、更换主口令（rotate）、加固（harden）与钥匙串仍在 CLI 完成；vault 已加固时，写操作请在终端进行。
 
 ## 快速上手
 
@@ -179,8 +179,8 @@ git clone git@github.com:harry7988/pwhide.git && cd pwhide
 
 ```bash
 dotnet build
-dotnet test          # 314 个测试：单元（加密/vault/占位符/脱敏/执行引擎/加固/弱密码/探测）+ 集成（CLI 全链路）
-dotnet test tests/PwHide.Gui.Tests   # 仅 Windows：18 项 WinForms 表单逻辑测试（不进 sln）
+dotnet test          # 315 个测试：单元（加密/vault/占位符/脱敏/执行引擎/加固/弱密码/探测）+ 集成（CLI 全链路）
+dotnet test tests/PwHide.Gui.Tests   # 仅 Windows：19 项 WinForms 表单逻辑测试（不进 sln）
 dotnet publish src/PwHide.Cli -c Release -r osx-arm64 /p:PublishAot=true -o publish
 ```
 

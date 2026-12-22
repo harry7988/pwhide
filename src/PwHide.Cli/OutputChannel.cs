@@ -109,13 +109,20 @@ public static class OutputChannel
         if (consoleCp == 65001) return (true, "cp65001");
         if (!string.IsNullOrEmpty(env("MSYSTEM"))) return (true, "MSYSTEM");
         if (!string.IsNullOrEmpty(env("WSL_DISTRO_NAME"))) return (true, "WSL_DISTRO_NAME");
-        var locale = env("LC_ALL");
-        if (string.IsNullOrEmpty(locale)) locale = env("LC_CTYPE");
-        if (string.IsNullOrEmpty(locale)) locale = env("LANG");
-        if (locale is not null && locale.Contains("utf", StringComparison.OrdinalIgnoreCase)
+        var locale = EffectiveLocale(env);
+        if (locale is not null && locale.Value.Value.Contains("utf", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrEmpty(env("TERM")))
             return (true, "locale");
         return (false, "");
+    }
+
+    /// <summary>POSIX 区域设置的有效取值：LC_ALL &gt; LC_CTYPE &gt; LANG（返回来源变量名与值；都未设置为 null）。</summary>
+    internal static (string Var, string Value)? EffectiveLocale(Func<string, string?> env)
+    {
+        foreach (var name in new[] { "LC_ALL", "LC_CTYPE", "LANG" })
+            if (env(name) is { Length: > 0 } value)
+                return (name, value);
+        return null;
     }
 
     /// <summary>管道通道的决策描述（doctor 用；en/zh 双语对，调用方按当前语言取用）。</summary>
@@ -125,9 +132,7 @@ public static class OutputChannel
         if (!utf8)
             return ($"transcoded by console codepage {cp} (PowerShell decodes with [Console]::OutputEncoding)",
                     $"按控制台代码页 {cp} 转码（PowerShell 按 [Console]::OutputEncoding 解码）");
-        var locale = env("LC_ALL");
-        if (string.IsNullOrEmpty(locale)) locale = env("LC_CTYPE");
-        if (string.IsNullOrEmpty(locale)) locale = env("LANG");
+        var locale = EffectiveLocale(env) ?? ("LANG", "");
         return signal switch
         {
             "no-console" => ("UTF-8 (no console session, codepage unavailable)", "UTF-8（无控制台会话，无法取代码页）"),
@@ -136,8 +141,8 @@ public static class OutputChannel
                           $"UTF-8（检测到 MSYS/Git Bash 环境：MSYSTEM={env("MSYSTEM")}）"),
             "WSL_DISTRO_NAME" => ($"UTF-8 (WSL interop detected: WSL_DISTRO_NAME={env("WSL_DISTRO_NAME")})",
                                   $"UTF-8（检测到 WSL interop：WSL_DISTRO_NAME={env("WSL_DISTRO_NAME")}）"),
-            _ => ($"UTF-8 (POSIX environment with UTF-8 locale detected: LANG={locale})",
-                  $"UTF-8（检测到带 UTF-8 区域设置的 POSIX 环境：LANG={locale}）"),
+            _ => ($"UTF-8 (POSIX environment with UTF-8 locale detected: {locale.Var}={locale.Value})",
+                  $"UTF-8（检测到带 UTF-8 区域设置的 POSIX 环境：{locale.Var}={locale.Value}）"),
         };
     }
 

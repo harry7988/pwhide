@@ -64,7 +64,7 @@ public class EntryFormTests : IDisposable
     {
         OnWindows(() =>
         {
-            using var f = EntryForm.Create();
+            using var f = EntryForm.Create([]);
             var ok = f.TryValidate(out var problems);
             Assert.False(ok);
             Assert.Contains(problems, p => p.Contains("name is required"));
@@ -78,12 +78,12 @@ public class EntryFormTests : IDisposable
     {
         OnWindows(() =>
         {
-            using var f = EntryForm.Create();
+            using var f = EntryForm.Create([]);
             f.NameBox.Text = "db";
             f.PassBox.Text = f.PassBox2.Text = "  " + Strong + "  ";
             f.Grid.Rows.Add("host", " 127.0.0.1 ", true);    // 勾选加密
             f.Grid.Rows.Add("port", "5432", false);          // 取消勾选 = 明文
-            f.Grid.Rows.Add(new object?[] { "", "", null });   // 未触碰的行：忽略
+            f.Grid.Rows.Add(new object[] { "", "" });          // 未触碰的行：忽略（加密格未赋值）
             var ok = f.TryValidate(out var problems);
             Assert.True(ok, string.Join(" | ", problems));
             Assert.Equal(Strong, f.NewPassword);
@@ -94,11 +94,31 @@ public class EntryFormTests : IDisposable
     }
 
     [Fact]
+    public void Create_ExistingName_Rejected()
+    {
+        OnWindows(() =>
+        {
+            // 新建撞到同名条目：拒绝（GetOrAdd 是 upsert，会静默覆盖既有条目的密码）
+            using var f = EntryForm.Create(["db", "ssh-box"]);
+            f.NameBox.Text = "db";
+            f.PassBox.Text = f.PassBox2.Text = Strong;
+            Assert.False(f.TryValidate(out var problems));
+            Assert.Contains(problems, p => p.Contains("already exists") && p.Contains("Edit"));
+            Assert.Null(f.NewPassword);
+
+            using var f2 = EntryForm.Create(["db"]);
+            f2.NameBox.Text = "db3";
+            f2.PassBox.Text = f2.PassBox2.Text = Strong;
+            Assert.True(f2.TryValidate(out _));
+        });
+    }
+
+    [Fact]
     public void Create_WeakPassword_NeedsExplicitConfirmation()
     {
         OnWindows(() =>
         {
-            using var f = EntryForm.Create();
+            using var f = EntryForm.Create([]);
             f.NameBox.Text = "db";
             f.PassBox.Text = f.PassBox2.Text = Weak;
             EntryForm.HookConfirm = _ => false;
@@ -111,7 +131,7 @@ public class EntryFormTests : IDisposable
             Assert.Equal(Weak, f.NewPassword);
 
             EntryForm.HookConfirm = _ => throw new InvalidOperationException("confirm must not be shown when --force-weak is checked");
-            using var f2 = EntryForm.Create();
+            using var f2 = EntryForm.Create([]);
             f2.NameBox.Text = "db";
             f2.PassBox.Text = f2.PassBox2.Text = Weak;
             f2.ForceWeak.Checked = true;
@@ -124,7 +144,7 @@ public class EntryFormTests : IDisposable
     {
         OnWindows(() =>
         {
-            using var f = EntryForm.Create();
+            using var f = EntryForm.Create([]);
             f.NameBox.Text = "db";
             f.PassBox.Text = Strong;
             f.PassBox2.Text = Strong + "x";
