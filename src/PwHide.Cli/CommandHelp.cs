@@ -197,8 +197,11 @@ rename an entry.
 usage: pwhide rename <old> <new>
 
   Encryption is bound to the entry name (AAD), so the password and all
-  encrypted fields are re-encrypted under the new name. Requires the
-  master passphrase; privileged install runs via sudo when hardened.
+  encrypted fields are re-encrypted under the new name. Every placeholder
+  of the entry changes ({{old}} becomes {{new}}) - update the commands
+  and scripts that use them. Refuses a name that is already taken.
+  Requires the master passphrase; privileged install runs via sudo when
+  hardened.
 """,
             """
 重命名条目。
@@ -206,7 +209,9 @@ usage: pwhide rename <old> <new>
 用法：pwhide rename <旧名> <新名>
 
   加密与条目名绑定（AAD），密码与全部加密字段会在新名下重加密。
-  需要主口令；加固状态下自动经 sudo 特权安装。
+  该条目的全部占位符随之改变（{{旧名}} 变为 {{新名}}），请同步更新
+  使用它们的命令与脚本。新名已被占用时拒绝。需要主口令；加固状态下
+  自动经 sudo 特权安装。
 """),
 
         ["exec"] = Loc.T(
@@ -372,9 +377,11 @@ environment self-check.
 usage: pwhide doctor [--output-encoding <auto|utf8|utf16|gbk|json>]
 
   Reports home/platform, the output encoding channel (auto-detected by
-  handle type; manual override source), vault state, leftover staging
-  files (cleaned automatically), directory permissions, protection state
-  (with auto-repair for interrupted hardening), and the resolved shell.
+  handle type: console -> WriteConsoleW; pipe -> UTF-8 in Git Bash /
+  MSYS2 / WSL, console code page in cmd / PowerShell; file -> UTF-8;
+  manual override source), vault state, leftover staging files (cleaned
+  automatically), directory permissions, protection state (with
+  auto-repair for interrupted hardening), and the resolved shell.
 
 options:
   --output-encoding <mode>    globally force the output encoding; modes:
@@ -385,7 +392,9 @@ options:
 
 用法：pwhide doctor [--output-encoding <auto|utf8|utf16|gbk|json>]
 
-  报告 home/平台、输出编码通道（按句柄类型自动检测；含手工覆盖来源）、
+  报告 home/平台、输出编码通道（按句柄类型自动检测：控制台 →
+  WriteConsoleW；管道 → Git Bash / MSYS2 / WSL 输出 UTF-8、cmd /
+  PowerShell 按控制台代码页转码；文件 → UTF-8；含手工覆盖来源）、
   vault 状态、残留暂存文件（自动清理）、目录权限、保护状态（含中断
   加固的自动修复）与解析到的 shell。
 

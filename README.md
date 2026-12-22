@@ -15,7 +15,7 @@ AI writes:  pwhide exec -- mysql -u {{db.user}} -p{{db}} -e "SELECT 1"
 AI receives: mysql: [output] ...  (any password in the output is replaced with {{db}})
 ```
 
-**Status: v0.10.0** — 286 tests passing (140 unit + 146 integration), CI on three platforms (macOS / Ubuntu / Windows) with a Native AOT smoke test (including a real-sudo hardening flow) all green. Threat model: [docs/threat-model.en.md](docs/threat-model.en.md); milestones: [PLAN.md](PLAN.md). UI language defaults to **English**; `pwhide language zh` switches to Chinese.
+**Status: v0.11.0** — 332 tests passing (158 unit + 156 integration + 18 GUI-logic tests on Windows CI), CI on three platforms (macOS / Ubuntu / Windows) with a Native AOT smoke test (including a real-sudo hardening flow) all green. Threat model: [docs/threat-model.en.md](docs/threat-model.en.md); milestones: [PLAN.md](PLAN.md). UI language defaults to **English**; `pwhide language zh` switches to Chinese.
 
 ## Highlights
 
@@ -29,7 +29,7 @@ AI receives: mysql: [output] ...  (any password in the output is replaced with {
 - **Privileged hardening**: root ownership + immutable flags — the vault can only be replaced wholesale. Elevated installs move ciphertext only, guarded by symlink / ownership / inode checks; three real attack classes verified in adversarial Docker runs.
 - **Stream forwarding (pipes)**: `cat data.sql | pwhide exec -- mysql -u {{db.user}} -p{{db}} ...` forwards stdin to the child byte-for-byte; output is binary-safe (`pwhide exec -- gzip -c f > out.gz` works) and still passes through the redactor. `cat deploy.sh | pwhide exec -f - --shell bash` reads the script from a pipe. With a piped stdin, the master passphrase must come from the keychain/env/file - pwhide fails fast with guidance instead of eating your data.
 - **Three execution modes**: script-stdin (recommended: secrets touch neither argv nor environ) > env injection > inline args. Wraps bash / sh / pwsh / cmd.
-- **Windows console encoding, fixed for real**: a genuine console handle writes via `WriteConsoleW` (any code page); a pipe transcodes using the session's console code page (which is exactly what PowerShell decodes with); file redirects stay UTF-8. Still garbled? `pwhide doctor --output-encoding <auto|utf8|utf16|gbk|json>` forces it globally (`json` escapes non-ASCII to `\uXXXX` and is readable on any terminal).
+- **Windows console encoding, fixed for real**: a genuine console handle writes via `WriteConsoleW` (any code page); a pipe inside cmd / PowerShell transcodes using the session's console code page (which is exactly what PowerShell decodes with); a pipe inside Git Bash / MSYS2 / WSL — UTF-8 terminals whose hidden console code page is still 936 — is detected (`MSYSTEM`, `WSL_DISTRO_NAME`, UTF-8 locale + `TERM`) and written as UTF-8 (0.11.0); file redirects stay UTF-8. Still garbled? `pwhide doctor --output-encoding <auto|utf8|utf16|gbk|json>` forces it globally (`json` escapes non-ASCII to `\uXXXX` and is readable on any terminal).
 - **C# Native AOT single-file binaries**: six RIDs across macOS / Linux / Windows, zero runtime dependencies.
 
 ## Illustrated guide
@@ -38,7 +38,7 @@ A visual walkthrough (workflow diagram, terminal sessions, the Windows-encoding 
 
 ## Windows visual GUI
 
-`pwhide` ships with a **Windows Forms GUI** (`PwHide.Gui.exe`, included in the win-x64 package): unlock with the master passphrase, then visually **list, create and delete entries** — name/type/username/tenant, custom fields with per-field encrypt-or-plain choice, weak-password warning, and a placeholder viewer. It uses the exact same encrypted vault as the CLI (same machine, same `~/.pwhide`), so CLI and GUI stay in sync. Run `PwHide.Gui.exe` from the extracted package (or `dotnet run --project src/PwHide.Gui` from source on Windows). Boundary: the GUI manages entries only — exec, passphrase rotation, hardening and keychain stay in the CLI; with a hardened vault, do writes in a terminal.
+`pwhide` ships with a **Windows Forms GUI** (`PwHide.Gui.exe`, included in the win-x64 package): unlock with the master passphrase, then visually **list, create, edit and delete entries** — name/type/username/tenant, custom fields with per-field encrypt-or-plain choice, weak-password warning, and a placeholder viewer. Editing (0.11.0): double-click an entry to change type / username / tenant / plain fields, add or remove fields, rename it, or overwrite the password — passwords and encrypted fields are never displayed, only overwritten (leave blank to keep). It uses the exact same encrypted vault as the CLI (same machine, same `~/.pwhide`), so CLI and GUI stay in sync. Run `PwHide.Gui.exe` from the extracted package (or `dotnet run --project src/PwHide.Gui` from source on Windows). Boundary: the GUI manages entries only — exec, passphrase rotation, hardening and keychain stay in the CLI; with a hardened vault, do writes in a terminal.
 
 ## Quick start
 
@@ -100,14 +100,15 @@ Full threat model: [docs/threat-model.en.md](docs/threat-model.en.md) (Chinese o
 |---|---|---|
 | macOS (Apple Silicon / Intel) | osx-arm64 / osx-x64 | ✅ CI green |
 | Linux (x64 / arm64) | linux-x64 / linux-arm64 | ✅ CI green; full suite also run in a fresh root-context Docker harness (five adversarial scenarios) |
-| Windows (x64 / arm64) | win-x64 / win-arm64 (GUI in win-x64 only) | ✅ x64 CI green (pwsh tested, cmd per §7.1). Chinese console output goes through WriteConsoleW; PowerShell pipes transcode by the session console code page; `doctor --output-encoding` is the manual fallback |
+| Windows (x64 / arm64) | win-x64 / win-arm64 (GUI in win-x64 only) | ✅ x64 CI green (pwsh tested, cmd per §7.1). Chinese console output goes through WriteConsoleW; cmd/PowerShell pipes transcode by the session console code page, Git Bash / MSYS2 / WSL pipes emit UTF-8 (auto-detected since 0.11.0); `doctor --output-encoding` is the manual fallback |
 
 Download from [Releases](https://github.com/harry7988/pwhide/releases) (SHA256SUMS included) or the repo's `dist/` directory. Note: `PwHide.Gui.exe` ships only in the win-x64 **zip** on Releases (self-contained, ~116MB uncompressed — over GitHub's 100MB repo file limit), not in `dist/`.
 
 ## Development
 
 ```bash
-dotnet test          # 286 tests: unit (crypto/vault/placeholders/redaction/launcher/hardening/weak-secrets/probes) + integration (full CLI flows)
+dotnet test          # 314 tests: unit (crypto/vault/placeholders/redaction/launcher/hardening/weak-secrets/probes) + integration (full CLI flows)
+dotnet test tests/PwHide.Gui.Tests   # Windows only: 18 WinForms form-logic tests (not in the sln)
 bash docker/run-linux-tests.sh   # full suite + real-root hardening scenarios in an isolated container
 ```
 

@@ -28,6 +28,8 @@
 
 win-x64 压缩包里有 `PwHide.Gui.exe`：输入主口令解锁后，可以在窗口里**列出全部条目**（名称/类型/账号/租户/字段），并通过表单**新建条目**（密码二次确认、自定义字段逐个选择加密或明文、弱密码警告、占位符一键查看）。它和 CLI 共用同一份加密库——GUI 里创建的条目，命令行 `pwhide exec` 立即可用，反之亦然。
 
+**编辑条目（0.11.0）**：双击条目（或点"编辑…"）可修改类型 / 账号 / 租户 / 明文字段，增删字段，给条目改名，或覆盖密码。密码与加密字段**永不显示**——只能覆盖；新密码留空即保持原密码。既有字段的字段名与加密/明文属性固定（需改变请删除后重新添加）；删除加密字段需确认。
+
 ## 文件流转发（管道）
 
 ```bash
@@ -70,6 +72,8 @@ cat deploy.sh | pwhide exec -f - --shell bash
 
 **兜底**（自动检测仍不对时，全局手工指定一次即可）：
 
+**Git Bash / MSYS2 / WSL（0.11.0）**：这类终端按 UTF-8 解码，而其隐藏控制台代码页在中文 Windows 上仍是 936——旧的"管道 → 控制台代码页"规则会输出 GBK 而乱码。pwhide 现在在管道转码前先看调用方环境：`MSYSTEM`（Git Bash / MSYS2）、`WSL_DISTRO_NAME`，或 UTF-8 区域设置 + `TERM` → 直接输出 UTF-8。cmd / PowerShell 原生管道保持按代码页转码，`pwhide list | Select-String` 依旧正确。`pwhide doctor` 会报告管道通道的选择与判定依据。已在真实 Windows Runner 上复现并固化为回归测试（`scripts/win-encoding-matrix.ps1`，控制台代码页 936）。
+
 ```powershell
 pwhide doctor                        # 先看诊断：当前通道/代码页/覆盖来源
 pwhide doctor --output-encoding gbk  # 或 utf8 / utf16 / json（纯 ASCII 永不乱码）
@@ -80,7 +84,7 @@ pwhide doctor --output-encoding gbk  # 或 utf8 / utf16 / json（纯 ASCII 永�
 
 ![编码验证报告](images/encoding-proof.png)
 
-验证脚本随仓库提供：`python3 scripts/encoding-visual-proof.py <pwhide二进制>`（退出码 0 = 全场景字节级还原正确）。
+验证脚本随仓库提供：`python3 scripts/encoding-visual-proof.py <pwhide二进制>`（退出码 0 = 全场景字节级还原正确）；Windows 上另有 `pwsh scripts/win-encoding-matrix.ps1`（控制台代码页 936：Git Bash 管道 → UTF-8、PowerShell 管道 → 代码页、显式覆盖优先）。
 
 ## 速查
 

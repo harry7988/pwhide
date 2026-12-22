@@ -28,6 +28,8 @@ After the three steps, the AI's world contains only `{{placeholders}}` and redac
 
 The win-x64 package contains `PwHide.Gui.exe`: unlock with the master passphrase to **list all entries** (name/type/username/tenant/fields) and **create entries** via a form (password + confirm, per-field encrypt-or-plain, weak-password warning, one-click placeholder view). It shares the same encrypted vault as the CLI — entries created in the GUI are immediately usable with `pwhide exec`, and vice versa.
 
+**Editing entries (0.11.0)**: double-click an entry (or *Edit…*) to change type / username / tenant / plain fields, add or remove fields, rename the entry, or overwrite the password. Passwords and encrypted fields are **never displayed** — they can only be overwritten; leave the new password blank to keep the current one. Existing field names and their encrypted/plain choice are fixed (remove and re-add to change); removing an encrypted field asks for confirmation.
+
 ## Stream forwarding (pipes)
 
 ```bash
@@ -70,6 +72,8 @@ Note: with stdin occupied by a pipe, the master passphrase cannot be typed inter
 
 **Fallback** (if auto-detection is still wrong, set it once globally):
 
+**Git Bash / MSYS2 / WSL (0.11.0)**: these are UTF-8 terminals whose hidden console code page is still 936 on Chinese Windows — the old "pipe → console code page" rule produced GBK and garbled them. pwhide now looks at the caller's environment before transcoding a pipe: `MSYSTEM` (Git Bash / MSYS2), `WSL_DISTRO_NAME`, or a UTF-8 locale together with `TERM` → UTF-8. Native cmd / PowerShell pipelines keep the code-page rule, so `pwhide list | Select-String` still decodes correctly. `pwhide doctor` reports which pipe channel was chosen and why. Reproduced and regression-tested on a real Windows runner (`scripts/win-encoding-matrix.ps1`, console code page 936).
+
 ```powershell
 pwhide doctor                        # diagnostics: current channel/codepage/source
 pwhide doctor --output-encoding gbk  # or utf8 / utf16 / json (pure ASCII, cannot mojibake)
@@ -80,7 +84,7 @@ The byte-level verification report below is produced by the real binary and deco
 
 ![encoding proof](images/encoding-proof.png)
 
-Repeatable script: `python3 scripts/encoding-visual-proof.py <pwhide binary>` (exit 0 = every scenario round-trips byte-perfect).
+Repeatable scripts: `python3 scripts/encoding-visual-proof.py <pwhide binary>` (exit 0 = every scenario round-trips byte-perfect); on Windows, `pwsh scripts/win-encoding-matrix.ps1` (console code page 936: Git Bash pipe → UTF-8, PowerShell pipe → code page, override wins).
 
 ## Cheat sheet
 
