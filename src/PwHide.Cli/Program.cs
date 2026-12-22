@@ -11,7 +11,8 @@ public sealed class CliContext
     public bool Interactive { get; init; } = true;
     public string Home { get; set; } = Vault.DefaultHome();
     /// <summary>Out/Err 是否为进程标准句柄（真实 CLI 运行）。Windows 下按句柄类型选通道：控制台→WriteConsoleW、
-    /// 管道→按会话控制台代码页转码、文件→UTF-8；测试传入内存流恒 false → 恒 UTF-8（除非显式配置覆盖）。</summary>
+    /// 管道→按调用方环境家族（Git Bash/MSYS/WSL 等 UTF-8 终端→UTF-8；cmd/PowerShell→控制台代码页转码）、文件→UTF-8；
+    /// 测试传入内存流恒 false → 恒 UTF-8（除非显式配置覆盖）。</summary>
     internal bool OutIsStd { get; init; }
     internal bool ErrIsStd { get; init; }
     /// <summary>In 是否为进程标准输入（真实 CLI 运行）。测试注入 TextReader 恒 false。</summary>

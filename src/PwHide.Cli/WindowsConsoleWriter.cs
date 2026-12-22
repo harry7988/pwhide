@@ -12,8 +12,9 @@ namespace PwHide.Cli;
 /// 不可依赖；且转码会丢失 GBK 外字符。WriteConsoleW 与控制台代码页无关、无损、
 /// 也不改动用户控制台设置（无 chcp 的会话级副作用）。
 ///
-/// 仅当句柄确为控制台（GetFileType == FILE_TYPE_CHAR）时启用；管道句柄由 OutputChannel 按会话
-/// 控制台代码页转码处理；文件重定向/非 Windows 一律 UTF-8（重定向场景无代码页语义）。
+/// 仅当句柄确为控制台（GetFileType == FILE_TYPE_CHAR）时启用；管道句柄由 OutputChannel 按调用方环境家族处理
+/// （Git Bash/MSYS/WSL 等 UTF-8 终端 → UTF-8；cmd/PowerShell 原生管道 → 会话控制台代码页转码）；
+/// 文件重定向/非 Windows 一律 UTF-8（重定向场景无代码页语义）。
 /// </summary>
 public sealed class WindowsConsoleWriter : TextWriter
 {

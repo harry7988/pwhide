@@ -148,6 +148,76 @@ public class ConsoleEncodingTests : IDisposable
         Assert.Equal("未找到", gbk.GetString(gbk.GetBytes("未找到")));
     }
 
+    // ---------- 管道句柄自动编码决策（真实 Windows 场景由 ci.yml 的 "Windows pipe encoding matrix" 覆盖） ----------
+
+    private static (bool Utf8, string Signal) Decide(uint cp, params (string K, string V)[] env)
+    {
+        var d = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var (k, v) in env) d[k] = v;
+        return OutputChannel.DecidePipeEncoding(cp, k => d.TryGetValue(k, out var v) ? v : null);
+    }
+
+    [Fact]
+    public void Pipe_NoSignals_FollowsConsoleCodepage()
+    {
+        // cmd / PowerShell 原生管道（无 POSIX/MSYS 信号）：PowerShell 用 [Console]::OutputEncoding 解码 → 必须按代码页转码
+        Assert.Equal((false, ""), Decide(936));
+        Assert.Equal((false, ""), Decide(437));
+        Assert.Equal((false, ""), Decide(932, ("TERM", "dumb")));   // TERM 单独出现不构成 UTF-8 信号
+    }
+
+    [Fact]
+    public void Pipe_Utf8ConsoleCodepage_IsUtf8()
+    {
+        Assert.Equal((true, "cp65001"), Decide(65001));   // chcp 65001 后任何环境都是 UTF-8
+    }
+
+    [Fact]
+    public void Pipe_NoConsoleSession_IsUtf8()
+    {
+        Assert.Equal((true, "no-console"), Decide(0));
+    }
+
+    [Fact]
+    public void Pipe_GitBash_MsysEnvironment_IsUtf8()
+    {
+        // Git Bash / mintty：隐藏控制台代码页仍是 936（中文系统），但终端按 UTF-8 解码——实测评审复现的乱码场景
+        Assert.Equal((true, "MSYSTEM"), Decide(936, ("MSYSTEM", "MINGW64")));
+        Assert.Equal((true, "MSYSTEM"), Decide(936, ("MSYSTEM", "UCRT64"), ("TERM", "xterm-256color")));
+        Assert.Equal((true, "MSYSTEM"), Decide(437, ("MSYSTEM", "MSYS")));
+    }
+
+    [Fact]
+    public void Pipe_WslInterop_IsUtf8()
+    {
+        Assert.Equal((true, "WSL_DISTRO_NAME"), Decide(936, ("WSL_DISTRO_NAME", "Ubuntu-22.04")));
+    }
+
+    [Fact]
+    public void Pipe_PosixUtf8LocaleWithTerm_IsUtf8()
+    {
+        // Cygwin 等 POSIX 模拟环境：UTF-8 区域设置 + 终端类型
+        Assert.Equal((true, "locale"), Decide(936, ("LANG", "zh_CN.UTF-8"), ("TERM", "xterm-256color")));
+        Assert.Equal((true, "locale"), Decide(936, ("LANG", "C.utf8"), ("TERM", "xterm")));
+        Assert.Equal((true, "locale"), Decide(936, ("LC_ALL", "C.UTF-8"), ("LANG", "C"), ("TERM", "xterm")));
+        Assert.Equal((true, "locale"), Decide(936, ("LC_CTYPE", "en_US.UTF-8"), ("TERM", "xterm")));
+    }
+
+    [Fact]
+    public void Pipe_Utf8LocaleWithoutTerm_FollowsConsoleCodepage()
+    {
+        // 用户全局设过 LANG=*.UTF-8 后在 cmd/PowerShell 里管道：原生消费者按代码页解码，UTF-8 字节会乱码 → 不能误判
+        Assert.Equal((false, ""), Decide(936, ("LANG", "zh_CN.UTF-8")));
+    }
+
+    [Fact]
+    public void Pipe_NonUtf8Locale_FollowsConsoleCodepage()
+    {
+        Assert.Equal((false, ""), Decide(936, ("LANG", "zh_CN.GBK"), ("TERM", "xterm-256color")));
+        Assert.Equal((false, ""), Decide(936, ("LC_ALL", "C"), ("LANG", "zh_CN.UTF-8"), ("TERM", "xterm-256color")));   // LC_ALL 优先
+        Assert.Equal((false, ""), Decide(936, ("LC_CTYPE", "POSIX"), ("LANG", "zh_CN.UTF-8"), ("TERM", "xterm")));
+    }
+
     [Fact]
     public void ConsoleWriter_NonStdHandle_NeverUsesStdChannel()
     {

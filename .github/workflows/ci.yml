@@ -27,6 +27,12 @@ jobs:
       - name: Test
         shell: bash
         run: dotnet test --no-build -c Debug 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
+      # 真实 Windows 管道编码矩阵（控制台代码页 936）：Git Bash 管道必须 UTF-8（用户反馈的乱码场景）、
+      # PowerShell 原生管道必须按代码页转码、显式覆盖优先。失败详情经诊断分支获取
+      - name: Windows pipe encoding matrix (console CP 936)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/win-encoding-matrix.ps1 2>&1 | Tee-Object -FilePath encoding-matrix.log; exit $LASTEXITCODE
       - name: Upload test log on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -41,6 +47,7 @@ jobs:
           git config user.name ci-bot && git config user.email ci@pwhide.local
           mkdir -p diagnostics
           cp test.log "diagnostics/test-${{ matrix.os }}.log"
+          cp encoding-matrix.log "diagnostics/encoding-${{ matrix.os }}.log" || true
           git add diagnostics
           git commit -m "diag: ${{ matrix.os }}" || true
           git push origin HEAD:ci-diag/${{ matrix.os }} || true
