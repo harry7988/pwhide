@@ -23,12 +23,17 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build -c Debug
       - name: Build GUI (WinForms, cross-build)
-        run: dotnet build src/PwHide.Gui -c Debug
+        # GUI 逻辑测试项目不进 sln（net10.0-windows 的测试宿主只在 Windows 存在），三平台都编译以尽早发现编译错误
+        run: dotnet build src/PwHide.Gui -c Debug && dotnet build tests/PwHide.Gui.Tests -c Debug
       - name: Test
         shell: bash
         run: dotnet test --no-build -c Debug 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
       # 真实 Windows 管道编码矩阵（控制台代码页 936）：Git Bash 管道必须 UTF-8（用户反馈的乱码场景）、
       # PowerShell 原生管道必须按代码页转码、显式覆盖优先。失败详情经诊断分支获取
+      - name: Test GUI forms (WinForms logic; needs Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: dotnet test tests/PwHide.Gui.Tests --no-build -c Debug 2>&1 | tee gui-test.log; exit ${PIPESTATUS[0]}
       - name: Windows pipe encoding matrix (console CP 936)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -48,6 +53,7 @@ jobs:
           mkdir -p diagnostics
           cp test.log "diagnostics/test-${{ matrix.os }}.log"
           cp encoding-matrix.log "diagnostics/encoding-${{ matrix.os }}.log" || true
+          cp gui-test.log "diagnostics/gui-test-${{ matrix.os }}.log" || true
           git add diagnostics
           git commit -m "diag: ${{ matrix.os }}" || true
           # --force：诊断分支与主线历史不同，普通推送会因非 fast-forward 被拒（此前静默失败，日志从未上传）
